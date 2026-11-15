@@ -1,16 +1,16 @@
 import numpy as np
 from PIL import Image
 
-from resize import downscale_image, upscale_image
-from segmentation import segment_image
-from label_resize import resize_labels, cleanup_small_regions
-from color_budget import allocate_color_budget
-from palette import quantize_regions
-from color_boost import boost_colors
-from dither import ordered_dither
-from border_straighten import straighten_borders
-from borders import draw_region_borders
-from light_extract import extract_light_variation, resize_light_diff, reapply_light_variation
+from .resize import downscale_image, upscale_image
+from .segmentation import segment_image
+from .label_resize import resize_labels, cleanup_small_regions
+from .color_budget import allocate_color_budget
+from .palette import quantize_regions
+from .color_boost import boost_colors
+from .dither import ordered_dither
+from .border_straighten import straighten_borders
+from .borders import draw_region_borders
+from .light_extract import extract_light_variation, resize_light_diff, reapply_light_variation
 
 
 def run_pipeline(

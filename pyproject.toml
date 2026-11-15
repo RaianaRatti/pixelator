@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pixelator-art"
+version = "0.1.0"
+description = "Convert real photos into pixel art"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Raiana Ratti" }]
+dependencies = [
+    "Pillow",
+    "numpy",
+    "opencv-python-headless",
+]
+
+[project.urls]
+Repository = "https://github.com/RaianaRatti/pixel-creation"
+
+[project.scripts]
+pixelator = "pixelator.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pixelator"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/pixelator", "README.md", "pyproject.toml"]

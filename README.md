@@ -2,7 +2,7 @@
 
 I introduce to you... THE PIXELATOR!!!
 
-![Doof](images/doofinshmertz.png)
+![Doof](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/doofinshmertz.png)
 
 (Everything runs locally. No external APIs, no network calls, no ML models.)
 
@@ -12,10 +12,10 @@ I introduce to you... THE PIXELATOR!!!
 
 | Source | Result |
 |:---:|:---:|
-| ![Basement](images/readme_basement.png)<br>**Original photo** | ![Arcade](images/readme_arcade.png)<br>**Arcade preset** |
-| ![Bedroom](images/readme_bedroom.png)<br>**Original photo** | ![Simple](images/readme_simple.png)<br>**Simple style** |
-| ![Drawing room](images/readme_drawing_room.png)<br>**Original photo** | ![Dithered](images/readme_dithered.png)<br>**Dithered preset** |
-| ![Bedroom 2](images/readme_bedroom2.png)<br>**Original photo** | ![Gameboy](images/readme_gameboy.png)<br>**Gameboy preset** |
+| ![Basement](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_basement.png)<br>**Original photo** | ![Arcade](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_arcade.png)<br>**Arcade preset** |
+| ![Bedroom](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_bedroom.png)<br>**Original photo** | ![Simple](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_simple.png)<br>**Simple style** |
+| ![Drawing room](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_drawing_room.png)<br>**Original photo** | ![Dithered](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_dithered.png)<br>**Dithered preset** |
+| ![Bedroom 2](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_bedroom2.png)<br>**Original photo** | ![Gameboy](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_gameboy.png)<br>**Gameboy preset** |
 
 ---
 
@@ -57,20 +57,42 @@ I introduce to you... THE PIXELATOR!!!
 - Python 3.10 or newer
 - Pillow, for image loading, resizing, saving, and drawing
 - NumPy, for array-based pixel manipulation and color analysis
-- OpenCV (`opencv-python`), for `cv2.pyrMeanShiftFiltering` and `cv2.connectedComponents`
+- OpenCV (`opencv-python-headless`), for `cv2.pyrMeanShiftFiltering` and `cv2.connectedComponents`
 
 ---
 
 ## Installation
 
+Install it as a standalone command with [pipx](https://pipx.pypa.io) (or `uv tool install`):
+
 ```bash
-git clone <repository-url>
+pipx install pixelator-art
+```
+
+Or install straight from GitHub:
+
+```bash
+pipx install git+https://github.com/RaianaRatti/pixel-creation
+```
+
+This puts a `pixelator` command on your PATH, so it works from any folder. (If the command isn't found, run `pipx ensurepath` and open a new terminal.)
+
+To try it without installing:
+
+```bash
+uvx --from pixelator-art pixelator --input room.jpg --output out.png --preset arcade
+```
+
+### Development install
+
+```bash
+git clone https://github.com/RaianaRatti/pixel-creation
 cd pixel-creation
 
 python3 -m venv .venv
 source .venv/bin/activate
 
-pip install -r requirements.txt
+pip install -e .
 ```
 
 ---
@@ -80,19 +102,19 @@ pip install -r requirements.txt
 Run a preset:
 
 ```bash
-python src/main.py --input room.jpg --output output.png --preset arcade
+pixelator --input room.jpg --output output.png --preset arcade
 ```
 
 List the available presets:
 
 ```bash
-python src/main.py --list-presets
+pixelator --list-presets
 ```
 
 Set the grid manually:
 
 ```bash
-python src/main.py \
+pixelator \
   --input room.jpg \
   --output room_pixel.png \
   --width 48 \
@@ -102,12 +124,11 @@ python src/main.py \
 Typical run with common options:
 
 ```bash
-python src/main.py \
+pixelator \
   --input room.jpg \
   --output room_pixel.png \
   --width 48 \
   --height 32 \
-  --colors 20 \
   --borders \
   --dither \
   --scale 16
@@ -127,7 +148,7 @@ python src/main.py \
 Presets are a starting point. Any flag passed after a preset overrides that preset's value:
 
 ```bash
-python src/main.py \
+pixelator \
   --input room.jpg \
   --output output.png \
   --preset arcade \
@@ -145,12 +166,12 @@ python src/main.py \
 |---|---|
 | `--input` | Path to the source image |
 | `--output` | Path to save the result |
-| `--width` | Number of pixel blocks across |
 
 ### Image grid
 
 | Flag | Default | Description |
 |---|---|---|
+| `--width` | 48 | Number of pixel blocks across |
 | `--height` | auto | Number of pixel blocks down. Calculated from width to keep aspect ratio |
 | `--scale` | 16 | Final output size multiplier per block |
 
@@ -158,7 +179,6 @@ python src/main.py \
 
 | Flag | Default | Description |
 |---|---|---|
-| `--colors` | 20 | Total color budget across the whole image |
 | `--min-colors-per-region` | 1 | Minimum colors a single region can use |
 | `--max-colors-per-region` | 4 | Maximum colors a single region can use |
 
@@ -210,7 +230,7 @@ python src/main.py \
 Light extraction helps most in rooms with a lot of light, where lamps, windows, and bright falloff carry a large part of the scene's character. It works well only when the initial light filtering is skipped and the pattern is applied on top of the quantized result:
 
 ```bash
-python src/main.py \
+pixelator \
   --input room.jpg \
   --output output.png \
   --light-strength 0.0 \
@@ -244,7 +264,7 @@ Raising `--light-strength` above 0 removes luminance information before quantiza
 ## Project Structure
 
 ```
-src/
+src/pixelator/
 ├── main.py               Entry point, CLI argument parsing
 ├── pipeline.py           Orchestrates the full conversion pipeline
 ├── config.py             Default configuration values

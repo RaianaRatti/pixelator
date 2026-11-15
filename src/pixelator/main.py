@@ -1,12 +1,13 @@
 import argparse
+import sys
 from pathlib import Path
 from PIL import Image
 
-from pipeline import run_pipeline
-from presets import get_preset, list_presets
+from .pipeline import run_pipeline
+from .presets import get_preset, list_presets
 
-from config import (
-    SCALE,
+from .config import (
+    WIDTH, SCALE,
     SPATIAL_RADIUS, COLOR_RADIUS,
     MIN_REGION_SIZE,
     MIN_COLORS_PER_REGION, MAX_COLORS_PER_REGION,
@@ -21,12 +22,11 @@ from config import (
 
 def parse_args():
     # Check for --list-presets first to avoid required arg errors
-    import sys
     if "--list-presets" in sys.argv:
         print("Available Presets:\n")
         for name, description in list_presets():
             print(f"  {name:12} - {description}")
-        exit(0)
+        sys.exit(0)
 
     parser = argparse.ArgumentParser(description="Convert real photos into pixel art")
 
@@ -35,7 +35,7 @@ def parse_args():
     # Positional/required
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--width", required=True, type=int)
+    parser.add_argument("--width", type=int, default=WIDTH)
     parser.add_argument("--height", type=int, default=None)
 
     # Optional with config defaults
@@ -69,7 +69,7 @@ def parse_args():
             print("\nAvailable presets:")
             for name, description in list_presets():
                 print(f"  {name:12} - {description}")
-            exit(1)
+            sys.exit(1)
         # Apply preset values to args (only if not explicitly set on command line)
         for key, value in preset.items():
             if key != "description":
