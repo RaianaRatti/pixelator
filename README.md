@@ -2,7 +2,7 @@
 
 I introduce to you... THE PIXELATOR!!!
 
-![Doof](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/doofinshmertz.png)
+![Doof](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/doofinshmertz.png)
 
 (Everything runs locally. No external APIs, no network calls, no ML models.)
 
@@ -12,10 +12,10 @@ I introduce to you... THE PIXELATOR!!!
 
 | Source | Result |
 |:---:|:---:|
-| ![Basement](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_basement.png)<br>**Original photo** | ![Arcade](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_arcade.png)<br>**Arcade preset** |
-| ![Bedroom](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_bedroom.png)<br>**Original photo** | ![Simple](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_simple.png)<br>**Simple style** |
-| ![Drawing room](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_drawing_room.png)<br>**Original photo** | ![Dithered](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_dithered.png)<br>**Dithered preset** |
-| ![Bedroom 2](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_bedroom2.png)<br>**Original photo** | ![Gameboy](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/images/readme_gameboy.png)<br>**Gameboy preset** |
+| ![Basement](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/readme_basement.png)<br>**Original photo** | ![Arcade](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/readme_arcade.png)<br>**Arcade preset** |
+| ![Bedroom](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/readme_bedroom.png)<br>**Original photo** | ![Simple](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/readme_simple.png)<br>**Simple style** |
+| ![Drawing room](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/readme_drawing_room.png)<br>**Original photo** | ![Dithered](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/readme_dithered.png)<br>**Dithered preset** |
+| ![Bedroom 2](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/readme_bedroom2.png)<br>**Original photo** | ![Gameboy](https://raw.githubusercontent.com/RaianaRatti/pixel-creation/main/README_images/readme_gameboy.png)<br>**Gameboy preset** |
 
 ---
 
