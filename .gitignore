@@ -2,6 +2,6 @@
 __pycache__/
 *.pyc
 examples/
-.DS_Storedist/
-
+.DS_Store
+dist/
 images/
