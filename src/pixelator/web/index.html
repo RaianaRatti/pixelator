@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pixelator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fbf8f7;
+    --card: #ffffff;
+    --line: #ecdfe4;
+    --line-2: #d9c7ce;
+    --ink: #2b2528;
+    --ink-2: #5e5559;
+    --ink-3: #9a8f94;
+    --pink: #f9c6d8;
+    --pink-2: #fde4ed;
+    --pink-deep: #e597b4;
+    --lav: #ddd4f6;
+    --mint: #cdeedd;
+    --butter: #fbeab5;
+    --sky: #cfe3f7;
+    --peach: #fbd8c6;
+    --px: 3px;
+    --font: "Pixelify Sans", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background-color: var(--paper);
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: var(--ink);
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: none;
+  }
+
+  button, input { font: inherit; color: inherit; }
+
+  /* pixel-notched outline: four flat shadows leave the corners cut out */
+  .px {
+    box-shadow:
+      0 calc(var(--px) * -1) 0 0 var(--edge, var(--line-2)),
+      0 var(--px) 0 0 var(--edge, var(--line-2)),
+      calc(var(--px) * -1) 0 0 0 var(--edge, var(--line-2)),
+      var(--px) 0 0 0 var(--edge, var(--line-2));
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 16px 64px; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 32px; }
+  h1 { font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: 0.01em; display: flex; align-items: center; gap: 14px; }
+  .logo { display: grid; grid-template-columns: repeat(3, 8px); gap: 2px; }
+  .logo i { width: 8px; height: 8px; display: block; }
+  .tagline { color: var(--ink-3); font-size: 15px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .left { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 24px; }
+  .right { display: flex; flex-direction: column; gap: 20px; }
+
+  .card { background: var(--card); padding: 18px; }
+
+  /* stage */
+  .stage { position: relative; min-height: 340px; display: flex; flex-direction: column; gap: 12px; }
+  .drop {
+    flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: var(--pink-2); cursor: pointer; text-align: center; padding: 24px; --edge: var(--pink-deep);
+    transition: background .15s;
+  }
+  .drop:hover, .drop.over { background: var(--pink); }
+  .drop .big { font-size: 22px; }
+  .drop .small { font-size: 13px; color: var(--ink-2); }
+  .drop-heart { display: grid; grid-template-columns: repeat(7, 6px); gap: 0; margin-bottom: 6px; }
+  .drop-heart i { width: 6px; height: 6px; display: block; }
+
+  .view { display: none; flex-direction: column; gap: 12px; }
+  .has-image .view { display: flex; }
+  .has-image .drop { display: none; }
+
+  .tabs { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tab { background: var(--card); border: 0; padding: 4px 12px; cursor: pointer; font-size: 14px; }
+  .tab[aria-pressed="true"] { background: var(--pink); --edge: var(--ink); }
+  .spacer { flex: 1; }
+  .status { font-size: 13px; color: var(--ink-3); display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 60%; }
+  #status-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dots { display: inline-flex; gap: 3px; }
+  .dots i { width: 5px; height: 5px; background: var(--pink-deep); display: block; animation: blink 0.9s steps(1) infinite; }
+  .dots i:nth-child(2) { animation-delay: .3s; }
+  .dots i:nth-child(3) { animation-delay: .6s; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+  .status:not(.busy) .dots { display: none; }
+  .status.error { color: #c0476d; }
+
+  .frame {
+    background: repeating-conic-gradient(var(--pink-2) 0% 25%, var(--card) 0% 50%) 0 0 / 16px 16px;
+    display: flex; align-items: center; justify-content: center; min-height: 280px; padding: 10px; overflow: hidden;
+  }
+  .frame img { max-width: 100%; max-height: 62vh; image-rendering: pixelated; display: block; }
+  .frame.stale img { opacity: .55; transition: opacity .2s; }
+
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    border: 0; background: var(--card); padding: 7px 14px; cursor: pointer; font-size: 14px; --edge: var(--ink);
+    transition: transform .05s;
+  }
+  .btn:active { transform: translateY(2px); }
+  .btn.primary { background: var(--pink); }
+  .btn:disabled { opacity: .45; cursor: default; }
+
+  .cli { font-size: 12px; color: var(--ink-2); background: var(--paper); padding: 8px 10px; overflow-x: auto; white-space: nowrap; font-family: ui-monospace, Menlo, monospace; --edge: var(--line); }
+
+  /* the book */
+  .book { background: var(--pink); padding: 10px; --edge: var(--pink-deep); position: relative; }
+  .book-inner { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); min-height: 190px; position: relative; }
+  .book-inner::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 6px; transform: translateX(-50%);
+    background: linear-gradient(90deg, var(--line) 0 2px, var(--line-2) 2px 4px, var(--line) 4px 6px);
+  }
+  .page { padding: 16px 18px 26px; position: relative; font-size: 14px; }
+  .page .folio { position: absolute; bottom: 8px; font-size: 11px; color: var(--ink-3); }
+  .page.l .folio { left: 18px; }
+  .page.r .folio { right: 18px; }
+  .chapter { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-3); margin-bottom: 6px; }
+  .book h2 { font-size: 22px; font-weight: 500; line-height: 1.15; margin-bottom: 10px; }
+  .meta { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+  .meta code { font-family: var(--font); background: var(--pink-2); padding: 0 5px; color: var(--ink); }
+  .page.r p { color: var(--ink-2); }
+  .bookmark { position: absolute; top: -10px; right: 34px; width: 14px; height: 30px; background: var(--lav); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%); }
+
+  /* presets */
+  .presets { display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip { border: 0; background: var(--card); padding: 4px 12px; cursor: pointer; font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--butter); --edge: var(--ink); }
+
+  /* sections */
+  .section { background: var(--card); }
+  .section-head { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--tint); font-size: 16px; font-weight: 500; cursor: default; }
+  .section-head .sq { width: 10px; height: 10px; background: var(--ink); opacity: .75; }
+  .section-head .count { margin-left: auto; font-size: 12px; color: var(--ink-2); font-weight: 400; }
+  .fields { padding: 6px 16px 12px; display: flex; flex-direction: column; }
+
+  .field { display: grid; grid-template-columns: 150px minmax(0, 1fr) 58px; align-items: center; gap: 12px; padding: 8px 6px; margin: 0 -6px; }
+  .field:hover, .field.active { background: var(--pink-2); }
+  .field label { font-size: 14px; }
+  .field .val { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+  .field.off { opacity: .4; }
+  .field.off:hover { opacity: .6; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; background: var(--line); }
+  input[type=range]::-moz-range-track { height: 6px; background: var(--line); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4px; background: var(--pink-deep); box-shadow: 0 0 0 2px var(--ink); border: 0; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 0; background: var(--pink-deep); box-shadow: 0 0 0 2px var(--ink); }
+  input[type=range]:focus { outline: none; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { background: var(--ink); }
+  input[type=range]:disabled { cursor: default; opacity: .35; }
+
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; justify-self: start; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch .box { width: 34px; height: 16px; background: var(--line); position: relative; }
+  .switch .box::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: var(--ink-3); transition: left .1s steps(3); }
+  .switch input:checked + .box { background: var(--pink); }
+  .switch input:checked + .box::after { left: 20px; background: var(--ink); }
+  .switch input:focus-visible + .box { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .mini { border: 0; background: var(--paper); font-size: 12px; padding: 1px 6px; cursor: pointer; color: var(--ink-2); }
+  .mini[aria-pressed="true"] { background: var(--sky); color: var(--ink); }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+
+  .swatches { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .swatch { width: 18px; height: 18px; border: 0; cursor: pointer; --edge: var(--line-2); --px: 2px; }
+  .swatch[aria-pressed="true"] { --edge: var(--ink); --px: 3px; }
+  .swatches input[type=color] { width: 24px; height: 20px; border: 0; padding: 0; background: none; cursor: pointer; }
+
+  footer { margin-top: 40px; font-size: 13px; color: var(--ink-3); text-align: center; }
+
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; }
+    .left { position: static; }
+    h1 { font-size: 38px; }
+  }
+  @media (max-width: 520px) {
+    .field { grid-template-columns: 1fr 52px; }
+    .field label { grid-column: 1 / -1; }
+    .book-inner { grid-template-columns: 1fr; }
+    .book-inner::after { display: none; }
+    .page.l { border-bottom: 2px dashed var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="logo" id="logo"></span>pixelator</h1>
+    <p class="tagline">turn photos into pixel art · runs on your machine</p>
+  </header>
+
+  <div class="layout">
+    <div class="left">
+      <div class="card px stage" id="stage">
+        <label class="drop px" id="drop">
+          <span class="drop-heart" id="heart"></span>
+          <span class="big">drop a photo here</span>
+          <span class="small">or click to choose one · png, jpg, webp</span>
+          <input type="file" id="file" accept="image/*" hidden>
+        </label>
+        <div class="view">
+          <div class="tabs">
+            <button class="tab px" data-show="result" aria-pressed="true">pixelated</button>
+            <button class="tab px" data-show="original" aria-pressed="false">original</button>
+            <span class="spacer"></span>
+            <span class="status" id="status"><span class="dots"><i></i><i></i><i></i></span><span id="status-text">ready</span></span>
+          </div>
+          <div class="frame px" id="frame"><img id="preview" alt="preview"></div>
+          <div class="actions">
+            <button class="btn px primary" id="run">pixelate</button>
+            <button class="btn px" id="download" disabled>download png</button>
+            <button class="btn px" id="swap">new photo</button>
+            <span class="spacer"></span>
+            <label class="switch" title="re-run automatically when a setting changes">
+              <input type="checkbox" id="live" checked><span class="box"></span><span style="font-size:13px">live</span>
+            </label>
+          </div>
+          <div class="cli px" id="cli" title="click to copy"></div>
+        </div>
+      </div>
+
+      <div class="book px" id="book" aria-live="polite">
+        <span class="bookmark"></span>
+        <div class="book-inner">
+          <div class="page l">
+            <div class="chapter" id="b-chapter">the pixelator book</div>
+            <h2 id="b-title">hover over anything</h2>
+            <div class="meta" id="b-meta"></div>
+            <span class="folio" id="b-folio-l">i</span>
+          </div>
+          <div class="page r">
+            <p id="b-desc">Every setting has a page in here. Point at a slider, toggle, or preset and this book flips to explain what it does.</p>
+            <span class="folio" id="b-folio-r">ii</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="card px" id="preset-card">
+        <div class="chapter" style="margin-bottom:10px">presets</div>
+        <div class="presets" id="presets"></div>
+      </div>
+      <div id="sections" class="right"></div>
+    </div>
+  </div>
+
+  <footer>everything runs locally · no uploads, no ML models</footer>
+</div>
+
+<script>
+const SECTIONS = [
+  {
+    id: "grid", title: "image grid", tint: "var(--pink-2)",
+    blurb: "The size of your pixel art: how many blocks across and down, and how big each block is when saved.",
+    fields: [
+      { key: "width", flag: "--width", label: "width", type: "range", min: 8, max: 160, step: 1,
+        desc: "How many pixel blocks across. Fewer blocks give chunkier, more abstract art; more blocks keep more detail." },
+      { key: "height", flag: "--height", label: "height", type: "range", min: 8, max: 160, step: 1, nullable: true,
+        desc: "How many pixel blocks down. Leave it on auto to calculate it from the width so the photo keeps its aspect ratio." },
+      { key: "scale", flag: "--scale", label: "scale", type: "range", min: 1, max: 32, step: 1,
+        desc: "How many real pixels each block becomes in the saved PNG. It only changes the output size, not the look: 48 blocks × 16 = 768px wide." },
+    ],
+  },
+  {
+    id: "budget", title: "color budget", tint: "var(--butter)",
+    blurb: "Every detected region gets its own little palette. Regions with lots of internal variation get more colors, flat ones get fewer.",
+    fields: [
+      { key: "min_colors_per_region", flag: "--min-colors-per-region", label: "min colors", type: "range", min: 1, max: 8, step: 1,
+        desc: "The fewest colors any single region can use. Raise it to stop flat areas from collapsing into one solid color." },
+      { key: "max_colors_per_region", flag: "--max-colors-per-region", label: "max colors", type: "range", min: 1, max: 16, step: 1,
+        desc: "The most colors any single region can use. Busy regions climb toward this cap. Set it to 1 for flat, poster-like regions." },
+    ],
+  },
+  {
+    id: "seg", title: "segmentation", tint: "var(--lav)",
+    blurb: "How the photo is split into regions (objects, walls, shadows) before it's pixelated, using OpenCV mean-shift filtering.",
+    fields: [
+      { key: "spatial_radius", flag: "--spatial-radius", label: "spatial radius", type: "range", min: 1, max: 40, step: 1,
+        desc: "How far apart two pixels can be and still merge into the same region. Bigger means larger, smoother regions." },
+      { key: "color_radius", flag: "--color-radius", label: "color radius", type: "range", min: 1, max: 60, step: 1,
+        desc: "How different two colors can be and still merge. Bigger gives fewer, broader regions; smaller follows subtle color changes." },
+      { key: "segmentation_max_dimension", flag: "--segmentation-max-dimension", label: "working size", type: "range", min: 100, max: 1500, step: 50,
+        desc: "The photo is shrunk to this many pixels on its longest side before segmentation, purely for speed. Higher is slower but gives finer region edges." },
+      { key: "min_region_size", flag: "--min-region-size", label: "min region size", type: "range", min: 0, max: 20, step: 1,
+        desc: "Regions smaller than this many blocks get merged into a neighbor. Raise it to clean up speckly noise." },
+    ],
+  },
+  {
+    id: "borders", title: "borders", tint: "var(--sky)",
+    blurb: "Outlines drawn where regions meet, plus the line-fitting that snaps jagged boundaries straight.",
+    fields: [
+      { key: "borders", flag: "--borders", label: "draw borders", type: "toggle",
+        desc: "Draw outlines where two regions touch. Each shared edge is drawn once, so lines never double up." },
+      { key: "border_size", flag: "--border-size", label: "border size", type: "range", min: 1, max: 8, step: 1, needs: "borders",
+        desc: "Outline thickness in output pixels, so it's measured after scaling up." },
+      { key: "border_color", flag: "--border-color", label: "border color", type: "color", needs: "borders",
+        swatches: ["black", "white", "green", "#e597b4", "#8b7fc7", "#6a9ccf"],
+        desc: "The outline color. Any color name (black, green) or hex value works." },
+      { key: "max_deviation", flag: "--max-deviation", label: "max deviation", type: "range", min: 0, max: 8, step: 1,
+        desc: "How far a boundary may move when snapped to a straight line. Higher gives straighter, more geometric edges but can over-straighten curves. This applies even with borders off, because it reshapes the regions themselves." },
+      { key: "min_boundary_length", flag: "--min-boundary-length", label: "min boundary length", type: "range", min: 1, max: 20, step: 1,
+        desc: "Boundaries shorter than this are left alone instead of straightened. Raise it to protect small details." },
+    ],
+  },
+  {
+    id: "color", title: "color adjustment", tint: "var(--peach)",
+    blurb: "A final pass that pushes saturation and contrast on the pixelated result.",
+    fields: [
+      { key: "saturation", flag: "--saturation", label: "saturation", type: "range", min: 0, max: 3, step: 0.05,
+        desc: "Multiplies color intensity. 0 is grayscale, 1 is unchanged, and anything above 1 is more vivid." },
+      { key: "contrast", flag: "--contrast", label: "contrast", type: "range", min: 0, max: 3, step: 0.05,
+        desc: "Multiplies contrast. 1 is unchanged; higher values give punchier darks and brighter lights." },
+    ],
+  },
+  {
+    id: "dither", title: "dithering", tint: "var(--mint)",
+    blurb: "Ordered Bayer dithering: a fine checkered texture that fakes in-between shades, like old consoles did.",
+    fields: [
+      { key: "dither", flag: "--dither", label: "dither", type: "toggle",
+        desc: "Turn on ordered (Bayer matrix) dithering for a textured retro look." },
+      { key: "dither_strength", flag: "--dither-strength", label: "strength", type: "range", min: 0, max: 0.5, step: 0.01, needs: "dither",
+        desc: "How strong the dither pattern is. Around 0.05 to 0.15 reads as texture; larger values get noisy." },
+    ],
+  },
+  {
+    id: "light", title: "light extraction", tint: "var(--pink-2)",
+    blurb: "Pulls the soft lighting (lamps, window glow, falloff) out of the photo and layers it back on top of the pixel art. Best for bright rooms.",
+    fields: [
+      { key: "blur_radius", flag: "--blur-radius", label: "blur radius", type: "range", min: 1, max: 50, step: 1,
+        desc: "The blur used to find the lighting pattern. Bigger values capture broader, softer light shapes." },
+      { key: "light_strength", flag: "--light-strength", label: "light strength", type: "range", min: 0, max: 2, step: 0.05,
+        desc: "How much lighting is removed from the photo before pixelating. Experimental: anything above 0 tends to flatten fine detail, so 0 is recommended." },
+      { key: "reapply_strength", flag: "--reapply-strength", label: "reapply strength", type: "range", min: 0, max: 2, step: 0.05,
+        desc: "How much of the lighting pattern is painted back on top of the pixel art. Keeps the sense of light direction and glow." },
+    ],
+  },
+];
+
+const PRESET_NOTES = {
+  none: "Plain defaults, no preset applied. Start here if you want to tune everything yourself.",
+};
+
+const state = { values: {}, defaults: {}, presets: {}, preset: null, image: null, imageName: "photo.png", resultUrl: null, show: "result" };
+const $ = (id) => document.getElementById(id);
+const fieldEls = {};
+let folio = 1;
+
+/* ---------- decorative pixels ---------- */
+function paint(el, rows, colors) {
+  rows.forEach((row) => [...row].forEach((c) => {
+    const i = document.createElement("i");
+    i.style.background = colors[c] || "transparent";
+    el.appendChild(i);
+  }));
+}
+paint($("logo"), ["abc", "bca", "cab"], { a: "var(--pink)", b: "var(--lav)", c: "var(--mint)" });
+paint($("heart"), [".aa.aa.", "abbabba", "abbbbba", ".abbba.", "..aba..", "...a..."], { a: "var(--ink)", b: "var(--card)" });
+
+/* ---------- the book ---------- */
+function openBook({ chapter, title, meta = [], desc }) {
+  folio += 2;
+  $("b-chapter").textContent = chapter;
+  $("b-title").textContent = title;
+  $("b-meta").innerHTML = meta.map(([k, v]) => `<span>${k} <code>${v}</code></span>`).join("");
+  $("b-desc").textContent = desc;
+  $("b-folio-l").textContent = folio;
+  $("b-folio-r").textContent = folio + 1;
+}
+
+function fmt(field, v) {
+  if (v === null || v === undefined) return "auto";
+  if (field.type === "toggle") return v ? "on" : "off";
+  if (field.type === "range" && field.step < 1) return String(parseFloat(Number(v).toFixed(2)));
+  return String(v);
+}
+
+function bookForField(section, field) {
+  const def = state.defaults[field.key];
+  const meta = [["flag", field.flag], ["default", fmt(field, def)]];
+  if (field.type === "range") meta.push(["range", `${field.min} – ${field.max}`]);
+  if (field.needs) meta.push(["needs", `--${field.needs}`]);
+  openBook({ chapter: `chapter: ${section.title}`, title: field.label, meta, desc: field.desc });
+}
+
+/* ---------- build controls ---------- */
+function buildSections() {
+  const host = $("sections");
+  SECTIONS.forEach((section) => {
+    const card = document.createElement("div");
+    card.className = "section px";
+    card.innerHTML = `<div class="section-head" style="--tint:${section.tint}"><span class="sq"></span>${section.title}<span class="count">${section.fields.length} settings</span></div><div class="fields"></div>`;
+    card.querySelector(".section-head").addEventListener("mouseenter", () =>
+      openBook({ chapter: "a new chapter", title: section.title, meta: [["settings", section.fields.length]], desc: section.blurb }));
+    const fields = card.querySelector(".fields");
+    section.fields.forEach((field) => fields.appendChild(buildField(section, field)));
+    host.appendChild(card);
+  });
+}
+
+function buildField(section, field) {
+  const row = document.createElement("div");
+  row.className = "field";
+  const id = `f-${field.key}`;
+  const label = `<label for="${id}">${field.label}</label>`;
+
+  if (field.type === "range") {
+    row.innerHTML = `${label}<div class="range-row"><input type="range" id="${id}" min="${field.min}" max="${field.max}" step="${field.step}">${field.nullable ? `<button class="mini" type="button">auto</button>` : ""}</div><span class="val"></span>`;
+    const input = row.querySelector("input");
+    input.addEventListener("input", () => setValue(field.key, Number(input.value)));
+    const auto = row.querySelector(".mini");
+    if (auto) auto.addEventListener("click", () => setValue(field.key, state.values[field.key] === null ? Number(input.value) : null));
+  } else if (field.type === "toggle") {
+    row.innerHTML = `${label}<label class="switch"><input type="checkbox" id="${id}"><span class="box"></span></label><span class="val"></span>`;
+    const input = row.querySelector("input");
+    input.addEventListener("change", () => setValue(field.key, input.checked));
+  } else if (field.type === "color") {
+    row.innerHTML = `${label}<div class="swatches">${field.swatches.map((c) => `<button type="button" class="swatch px" data-c="${c}" style="background:${c}" title="${c}"></button>`).join("")}<input type="color" id="${id}" title="pick any color"></div><span class="val"></span>`;
+    row.querySelectorAll(".swatch").forEach((b) => b.addEventListener("click", () => setValue(field.key, b.dataset.c)));
+    const input = row.querySelector("input");
+    input.addEventListener("input", () => setValue(field.key, input.value));
+  }
+
+  const show = () => { document.querySelectorAll(".field.active").forEach((f) => f.classList.remove("active")); row.classList.add("active"); bookForField(section, field); };
+  row.addEventListener("mouseenter", show);
+  row.addEventListener("focusin", show);
+  fieldEls[field.key] = { row, field };
+  return row;
+}
+
+const ALL_FIELDS = SECTIONS.flatMap((s) => s.fields);
+
+function render() {
+  ALL_FIELDS.forEach((field) => {
+    const { row } = fieldEls[field.key];
+    const v = state.values[field.key];
+    if (field.type === "range") {
+      const input = row.querySelector("input");
+      if (v !== null) input.value = v;
+      input.disabled = v === null;
+      const auto = row.querySelector(".mini");
+      if (auto) auto.setAttribute("aria-pressed", v === null);
+    } else if (field.type === "toggle") {
+      row.querySelector("input").checked = !!v;
+    } else if (field.type === "color") {
+      row.querySelectorAll(".swatch").forEach((b) => b.setAttribute("aria-pressed", b.dataset.c === v));
+      if (/^#[0-9a-f]{6}$/i.test(v)) row.querySelector("input").value = v;
+    }
+    row.querySelector(".val").textContent = fmt(field, v);
+    row.classList.toggle("off", !!field.needs && !state.values[field.needs]);
+  });
+  const activePreset = state.preset || (matchesPreset(null) ? "none" : "");
+  document.querySelectorAll("#presets .chip").forEach((c) => c.setAttribute("aria-pressed", c.dataset.preset === activePreset));
+  $("cli").textContent = cliCommand();
+}
+
+function setValue(key, value, { quiet = false } = {}) {
+  state.values[key] = value;
+  // keep the color budget sane
+  if (key === "min_colors_per_region" && state.values.max_colors_per_region < value) state.values.max_colors_per_region = value;
+  if (key === "max_colors_per_region" && state.values.min_colors_per_region > value) state.values.min_colors_per_region = value;
+  if (!quiet) state.preset = state.preset && matchesPreset(state.preset) ? state.preset : null;
+  render();
+  if (!quiet) scheduleRun();
+}
+
+/* ---------- presets ---------- */
+function presetValues(name) {
+  const values = { ...state.defaults };
+  if (name && state.presets[name]) {
+    Object.entries(state.presets[name]).forEach(([k, v]) => { if (k !== "description") values[k] = v; });
+  }
+  return values;
+}
+function matchesPreset(name) {
+  const p = presetValues(name);
+  return Object.keys(p).every((k) => p[k] === state.values[k]);
+}
+function applyPreset(name) {
+  state.preset = name;
+  state.values = presetValues(name);
+  render();
+  scheduleRun();
+}
+function buildPresets() {
+  const host = $("presets");
+  ["none", ...Object.keys(state.presets)].forEach((name) => {
+    const b = document.createElement("button");
+    b.className = "chip px";
+    b.dataset.preset = name;
+    b.textContent = name === "none" ? "defaults" : name;
+    b.addEventListener("click", () => applyPreset(name === "none" ? null : name));
+    const show = () => {
+      const p = state.presets[name] || {};
+      const changes = Object.entries(p).filter(([k]) => k !== "description").map(([k, v]) => {
+        const f = ALL_FIELDS.find((f) => f.key === k);
+        return [f ? f.label : k, f ? fmt(f, v) : v];
+      });
+      openBook({
+        chapter: "chapter: presets",
+        title: name === "none" ? "defaults" : name,
+        meta: name === "none" ? [["flag", "(none)"]] : [["flag", `--preset ${name}`], ...changes],
+        desc: name === "none" ? PRESET_NOTES.none : `${p.description}. Applies the values listed here on top of the defaults; tweak anything afterward.`,
+      });
+    };
+    b.addEventListener("mouseenter", show);
+    b.addEventListener("focus", show);
+    host.appendChild(b);
+  });
+}
+
+/* ---------- cli echo ---------- */
+function cliCommand() {
+  const parts = [`pixelator --input ${state.imageName} --output ${state.imageName.replace(/\.[^.]+$/, "")}_pixel.png`];
+  const base = presetValues(state.preset);
+  if (state.preset) parts.push(`--preset ${state.preset}`);
+  ALL_FIELDS.forEach((f) => {
+    const v = state.values[f.key];
+    if (v === base[f.key]) return;
+    if (f.type === "toggle") { if (v) parts.push(f.flag); return; }
+    if (v === null) return;
+    parts.push(`${f.flag} ${f.type === "range" ? fmt(f, v) : v}`);
+  });
+  return "$ " + parts.join(" ");
+}
+$("cli").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("cli").textContent.replace(/^\$ /, "")); setStatus("command copied"); } catch {}
+});
+$("cli").addEventListener("mouseenter", () => openBook({
+  chapter: "appendix", title: "the same thing, in the terminal", meta: [["click", "to copy"]],
+  desc: "This is the CLI command that reproduces your current settings. Only flags that differ from the defaults (or the chosen preset) are listed.",
+}));
+
+/* ---------- image + running ---------- */
+let timer = null, controller = null, seq = 0;
+
+function setStatus(text, kind = "") {
+  $("status-text").textContent = text;
+  $("status").className = "status " + kind;
+}
+
+function scheduleRun() {
+  if (!state.image || !$("live").checked) return;
+  clearTimeout(timer);
+  timer = setTimeout(run, 450);
+}
+
+async function run() {
+  if (!state.image) return;
+  clearTimeout(timer);
+  if (controller) controller.abort();
+  controller = new AbortController();
+  const mine = ++seq;
+  const started = performance.now();
+  setStatus("pixelating", "busy");
+  $("frame").classList.add("stale");
+  try {
+    const res = await fetch("/pixelate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: state.image, params: state.values }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const blob = await res.blob();
+    if (mine !== seq) return;
+    if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+    state.resultUrl = URL.createObjectURL(blob);
+    showView("result");
+    $("download").disabled = false;
+    setStatus(`done in ${((performance.now() - started) / 1000).toFixed(1)}s`);
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    setStatus("error: " + err.message.slice(0, 80), "error");
+  } finally {
+    if (mine === seq) $("frame").classList.remove("stale");
+  }
+}
+
+function showView(which) {
+  state.show = which;
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-pressed", t.dataset.show === which));
+  const src = which === "original" ? state.image : state.resultUrl;
+  if (src) $("preview").src = src;
+}
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showView(t.dataset.show)));
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    state.image = reader.result;
+    state.imageName = file.name.replace(/\s+/g, "_");
+    state.resultUrl = null;
+    $("download").disabled = true;
+    $("stage").classList.add("has-image");
+    showView("original");
+    render();
+    run();
+  };
+  reader.readAsDataURL(file);
+}
+
+$("file").addEventListener("change", (e) => loadFile(e.target.files[0]));
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+document.addEventListener("drop", (e) => loadFile(e.dataTransfer.files[0]));
+$("swap").addEventListener("click", () => $("file").click());
+$("run").addEventListener("click", run);
+$("live").addEventListener("change", () => { if ($("live").checked) scheduleRun(); });
+$("download").addEventListener("click", () => {
+  if (!state.resultUrl) return;
+  const a = document.createElement("a");
+  a.href = state.resultUrl;
+  a.download = state.imageName.replace(/\.[^.]+$/, "") + "_pixel.png";
+  a.click();
+});
+drop.addEventListener("mouseenter", () => openBook({
+  chapter: "chapter one", title: "start with a photo", meta: [["formats", "png · jpg · webp"]],
+  desc: "Drop any photo in. It's sent only to the pixelator running on your own machine, never anywhere else. Rooms, scenes, and portraits with clear shapes work best.",
+}));
+
+/* ---------- boot ---------- */
+fetch("/config").then((r) => r.json()).then(({ defaults, presets }) => {
+  state.defaults = defaults;
+  state.presets = presets;
+  state.values = { ...defaults };
+  buildSections();
+  buildPresets();
+  render();
+});
+</script>
+</body>
+</html>

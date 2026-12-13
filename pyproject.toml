@@ -21,6 +21,7 @@ Repository = "https://github.com/RaianaRatti/pixel-creation"
 
 [project.scripts]
 pixelator = "pixelator.main:main"
+pixelator-ui = "pixelator.web.server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pixelator"]

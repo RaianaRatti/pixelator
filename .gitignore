@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 examples/
 .DS_Storedist/
+
+images/

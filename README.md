@@ -83,6 +83,16 @@ To try it without installing:
 uvx --from pixelator-art pixelator --input room.jpg --output out.png --preset arcade
 ```
 
+### Web UI
+
+Prefer sliders to flags? Launch the local web UI:
+
+```bash
+pixelator-ui
+```
+
+It opens `http://127.0.0.1:8765` in your browser. Drop in a photo, pick a preset, and tweak any setting from the CLI reference below. The preview re-renders as you go, the book panel explains whatever you hover, and the matching `pixelator` command is shown so you can reproduce the result from the terminal. Use `--port` to change the port or `--no-browser` to skip opening a tab. The server only listens on your machine.
+
 ### Development install
 
 ```bash
@@ -266,6 +276,7 @@ Raising `--light-strength` above 0 removes luminance information before quantiza
 ```
 src/pixelator/
 ├── main.py               Entry point, CLI argument parsing
+├── web/                  Local web UI (server.py + index.html)
 ├── pipeline.py           Orchestrates the full conversion pipeline
 ├── config.py             Default configuration values
 ├── segmentation.py       Full resolution segmentation using OpenCV
